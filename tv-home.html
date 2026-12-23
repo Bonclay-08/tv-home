@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Home</title>
+<style>
+:root{--bg:#10152b;--bg2:#2a2350;--text:#f5f3ff;--dim:#aaa6c8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;padding:5vh 6vw;color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(160deg,var(--bg2),var(--bg) 65%) fixed}
+header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6vh}
+#time{font-size:clamp(3rem,8vw,7rem);font-weight:200;line-height:1}
+#date{color:var(--dim);font-size:1.3rem}
+main{display:grid;grid-template-columns:repeat(4,1fr);gap:2.2vw}
+.tile{aspect-ratio:16/9;border:0;border-radius:18px;cursor:pointer;color:#fff;font:600 clamp(1rem,2vw,1.8rem) inherit;font-family:inherit;transition:transform .18s,box-shadow .18s}
+.tile:focus{outline:4px solid #fff;outline-offset:3px;transform:scale(1.09);box-shadow:0 20px 40px #0009}
+footer{margin-top:6vh;color:var(--dim)}
+#player{position:fixed;inset:0;background:#000;display:none}
+#player video{width:100%;height:100%}
+@media(max-width:700px){main{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+</style>
+</head>
+<body>
+<header><div id="time"></div><div id="date"></div></header>
+<main id="grid"></main>
+<footer>Arrows to move, Enter to open. Esc closes a video.</footer>
+<div id="player"><video id="video" controls></video></div>
+<input type="file" id="file" accept="video/*" hidden>
+
+<script>
+// Add or remove apps here: name, colour, address
+const apps = [
+  ["YouTube",     "#c4232b", "https://www.youtube.com"],
+  ["Netflix",     "#7d0f16", "https://www.netflix.com"],
+  ["Prime Video", "#0f6fa8", "https://www.primevideo.com"],
+  ["My videos",   "#2f6f63", "videos"],
+  ["Free films",  "#8a5a14", "https://archive.org/details/feature_films"],
+  ["Citizen TV",  "#1f5fa8", "https://citizen.digital"],
+  ["Google",      "#3c4a63", "https://www.google.com"]
+];
+
+const grid = document.getElementById("grid");
+const player = document.getElementById("player");
+const video = document.getElementById("video");
+const file = document.getElementById("file");
+
+apps.forEach(([name, colour, url]) => {
+  const tile = document.createElement("button");
+  tile.className = "tile";
+  tile.textContent = name;
+  tile.style.background = colour;
+  tile.onclick = () => url === "videos" ? file.click() : (location.href = url);
+  tile.onmouseenter = () => tile.focus();
+  grid.appendChild(tile);
+});
+const tiles = [...grid.children];
+tiles[0].focus();
+
+file.onchange = () => {
+  if (!file.files[0]) return;
+  video.src = URL.createObjectURL(file.files[0]);
+  player.style.display = "block";
+  video.focus();
+  video.play();
+};
+
+document.addEventListener("keydown", e => {
+  if (player.style.display === "block") {
+    if (e.key === "Escape" || e.key === "Backspace") {
+      video.pause();
+      URL.revokeObjectURL(video.src);
+      player.style.display = "none";
+      file.value = "";
+      tiles[0].focus();
+    }
+    return;
+  }
+  const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+  const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-columns, ArrowDown:columns}[e.key];
+  if (!step) return;
+  e.preventDefault();
+  const now = Math.max(tiles.indexOf(document.activeElement), 0);
+  const next = tiles[now + step];
+  if (next) next.focus();
+});
+
+function tick(){
+  const d = new Date();
+  document.getElementById("time").textContent = d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+  document.getElementById("date").textContent = d.toLocaleDateString("en-KE", {weekday:"long", day:"numeric", month:"long"});
+}
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
